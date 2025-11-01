@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reach Your Goal - Rentals & Ads</title>
+<style>
+body { font-family: 'Segoe UI', Arial, sans-serif; margin:0; padding:0; background:#fdfdfd; }
+.container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+.header-wrapper { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+.main-title {
+  font-size:3.5rem;
+  text-align:center;
+  color:#fdfdfd;
+  background: linear-gradient(#FFD580);
+  padding:20px 20px;
+  border-radius:15px;
+  text-shadow:2px 2px #fff;
+  flex:1;
+}
+#homeButton { margin-right:20px; padding:10px 20px; font-size:16px; cursor:pointer; border:none; border-radius:8px; background:white; color:black; font-weight:bold; }
+#menuContainer {
+  position:relative;
+  background: linear-gradient(#FFD580);
+  padding:35px;
+  border-radius:25px;
+  box-shadow:2px 2px 8px rgba(0,0,0,0.1);
+  display:flex;
+  align-items:center;
+}
+#menuButton { padding:10px 20px; font-size:16px; cursor:pointer; border:none; border-radius:8px; background:white; color:black; font-weight:bold; }
+#menuDropdown { display:none; position:absolute; right:0; top:65px; background:white; border:1px solid #ccc; border-radius:8px; width:250px; max-height:300px; overflow-y:auto; z-index:10; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+#menuDropdown input { width:90%; margin:10px; padding:8px; border-radius:5px; border:1px solid #ccc; }
+#menuOptions { padding:10px; }
+#menuOptions div { padding:8px; cursor:pointer; border-radius:5px; }
+#menuOptions div:hover { background:#f0f0f0; }
+
+.filter { background:#FFCC99; padding:15px; border-radius:10px; margin-bottom:30px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+.filter input, .filter select { padding:8px; border-radius:5px; border:1px solid #ccc; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:20px; max-height:500px; overflow-y:auto; padding-right:10px; }
+.card { background:#fff9f7; border-radius:15px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+.card .image-container img { width:100%; height:220px; object-fit:cover; border-radius:5px; cursor:pointer; }
+.card-content { padding:12px; font-size:14px; color:#333; }
+.card-content strong { color:#ff5e62; }
+
+#adTickerWrapper { overflow:hidden; width:100%; background:#FFD580; border-radius:10px; padding:10px 0; margin-bottom:30px; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+#adTicker { display:flex; gap:20px; animation: scrollAds 20s linear infinite; }
+#adTicker .ad-card { display:inline-block; min-width:200px; background:#FFD580; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.1); text-align:center; }
+#adTicker .ad-card img { width:100%; height:120px; object-fit:cover; border-radius:10px 10px 0 0; }
+#adTicker .ad-card-content { padding:5px; font-size:12px; }
+
+#lightbox { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); justify-content:center; align-items:center; z-index:9999; }
+#lightboxImg { max-width:80%; max-height:80%; border-radius:10px; }
+#closeLightbox { position:absolute; top:20px; right:30px; font-size:30px; color:white; cursor:pointer; }
+#prev, #next { position:absolute; top:50%; font-size:40px; color:white; cursor:pointer; user-select:none; }
+#prev { left:30px; }
+#next { right:30px; }
+
+@keyframes scrollAds { 0% { transform:translateX(100%); } 100% { transform:translateX(-100%); } }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header-wrapper">
+    <button id="homeButton">Home</button>
+    <div class="main-title">Reach Your Goal</div>
+    <div id="menuContainer">
+      <button id="menuButton">Menu</button>
+      <div id="menuDropdown">
+        <input type="text" id="menuSearch" placeholder="Search Service...">
+        <div id="menuOptions"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="adTickerWrapper">
+    <div id="adTicker"></div>
+  </div>
+
+  <div class="filter">
+    <label>Category:</label>
+    <select id="categoryFilter">
+      <option value="All">All</option>
+      <option value="House">House</option>
+      <option value="Shop">Shop</option>
+      <option value="Godown">Godown</option>
+      <option value="Office">Office</option>
+      <option value="Row House">Row House</option>
+      <option value="Flat">Flat</option>
+      <option value="Plot">Plot</option>
+    </select>
+    <label>Area:</label>
+    <input type="text" id="areaFilter" placeholder="Enter Area">
+    <label>Min Rent:</label>
+    <input type="number" id="minRent" placeholder="₹0">
+    <label>Max Rent:</label>
+    <input type="number" id="maxRent" placeholder="₹100000">
+  </div>
+
+  <div id="rentCards" class="cards"></div>
+
+  <p style="text-align:center; font-weight:bold; margin-top:20px;">
+    For Advertisement contact on WhatsApp 9028172645 or email
+  </p>
+
+</div>
+
+<div id="lightbox">
+  <span id="closeLightbox">&times;</span>
+  <img id="lightboxImg" src="">
+</div>
+
+<script>
+// ----- Menu & Rentals -----
+let currentIndex = 0;
+let currentImages = [];
+const menuButton = document.getElementById('menuButton');
+const menuDropdown = document.getElementById('menuDropdown');
+const menuOptions = document.getElementById('menuOptions');
+const menuSearch = document.getElementById('menuSearch');
+const homeButton = document.getElementById('homeButton');
+const filters = document.querySelector('.filter');
+
+menuButton.onclick = (e) => {
+  e.stopPropagation();
+  menuDropdown.style.display = menuDropdown.style.display==='block'?'none':'block';
+  populateMenu();
+};
+
+menuSearch.addEventListener('input', () => populateMenu(menuSearch.value.trim()));
+
+function populateMenu(search="") {
+  menuOptions.innerHTML='';
+  const serviceData = JSON.parse(localStorage.getItem('serviceData'))||[];
+  let services = serviceData.map(s=>{
+    if(s.category==='Job') return 'Job';
+    return s.serviceName||'';
+  }).filter(s=>s);
+  services = [...new Set(services)];
+  services = services.filter(s=>s.toLowerCase().includes(search.toLowerCase()));
+  services.sort();
+  services.forEach(s=>{
+    const div = document.createElement('div');
+    div.textContent = s;
+    menuOptions.appendChild(div);
+  });
+}
+
+document.addEventListener('click', (e) => {
+  if(!menuDropdown.contains(e.target) && e.target !== menuButton){
+    menuDropdown.style.display = 'none';
+  }
+});
+
+menuOptions.addEventListener('click', function(e){
+  const selected = e.target.textContent;
+  menuDropdown.style.display = 'none';
+  const serviceData = JSON.parse(localStorage.getItem('serviceData')) || [];
+  const container = document.getElementById('rentCards');
+  container.innerHTML = '';
+  filters.style.display = 'none';
+
+  if(selected === 'Job'){
+    const jobs = serviceData.filter(s => s.category==='Job');
+    jobs.forEach(j=>{
+      let org = j.details.match(/Org:\s*([^,]+)/)?.[1] || '-';
+      let title = j.details.match(/Title:\s*([^,]+)/)?.[1] || '-';
+      let desc = j.details.match(/Desc:\s*([^,]+)/)?.[1] || '-';
+      let exp = j.details.match(/Exp:\s*([^,]+)/)?.[1] || '-';
+      let addr = j.details.match(/Addr:\s*([^,]+)/)?.[1] || '-';
+      let contact = j.details.match(/Contact:\s*([^,]+)/)?.[1] || '-';
+      container.innerHTML += `<div style="border:1px solid #ccc; padding:10px; margin-bottom:10px; border-radius:8px;">
+        <strong>Organization:</strong> ${org}<br>
+        <strong>Job Title:</strong> ${title}<br>
+        <strong>Description:</strong> ${desc}<br>
+        <strong>Experience:</strong> ${exp}<br>
+        <strong>Address:</strong> ${addr}<br>
+        <strong>Contact:</strong> ${contact}
+      </div>`;
+    });
+  } else {
+    const services = serviceData.filter(s => s.serviceName === selected);
+    services.forEach(s=>{
+      let vc = s.details.match(/Visiting Card:\s*([^,]+)/)?.[1];
+      let name = s.details.match(/Name:\s*([^,]+)/)?.[1] || '-';
+      let prof = s.details.match(/Profession:\s*([^,]+)/)?.[1] || '-';
+      let contact = s.details.match(/Contact:\s*([^,]+)/)?.[1] || '-';
+      container.innerHTML += `<div style="border:1px solid #ccc; padding:10px; margin-bottom:10px; border-radius:8px;">
+        <strong>Name:</strong> ${name}<br>
+        <strong>Profession:</strong> ${prof}<br>
+        <strong>Contact:</strong> ${contact}<br>
+        ${vc ? `<img src="${vc}" style="max-width:150px; margin-top:5px; border-radius:5px;">` : ''}
+      </div>`;
+    });
+  }
+});
+
+homeButton.addEventListener('click', ()=>{
+  filters.style.display = 'flex';
+  displayRentals();
+});
+
+function displayRentals(category="All", min=0, max=Infinity, area="") {
+  const container = document.getElementById('rentCards');
+  container.innerHTML = '';
+  const rentData = JSON.parse(localStorage.getItem('rentData')) || [];
+  const filtered = rentData.filter(r =>
+    r.status==='Active' &&
+    (category==='All'|| r.category===category) &&
+    parseFloat(r.rent)>=min && parseFloat(r.rent)<=max &&
+    (area==="" || r.area.toLowerCase().includes(area.toLowerCase()))
+  );
+  if(filtered.length===0){
+    container.innerHTML = "<p style='text-align:center; color:#333;'>No rentals found.</p>";
+    return;
+  }
+  filtered.forEach((r,i)=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="image-container">
+        <img src="${r.images[0]}" alt="Rental Image" onclick="openLightbox(${i})">
+      </div>
+      <div class="card-content">
+        <strong>${r.category}</strong><br>
+        ${r.addressLine}, ${r.area}, ${r.landmark}<br>
+        <strong>Rent:</strong> ₹${r.rent}<br>
+        <strong>Contact:</strong> ${r.contact}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+  currentImages = filtered.map(r => r.images);
+}
+
+function openLightbox(index){
+  currentIndex = index;
+  document.getElementById('lightboxImg').src = currentImages[index][0];
+  document.getElementById('lightbox').style.display = 'flex';
+}
+document.getElementById('closeLightbox').onclick = () => {
+  document.getElementById('lightbox').style.display = 'none';
+};
+
+// Filters
+document.getElementById('categoryFilter').addEventListener('change', applyFilters);
+document.getElementById('areaFilter').addEventListener('input', applyFilters);
+document.getElementById('minRent').addEventListener('input', applyFilters);
+document.getElementById('maxRent').addEventListener('input', applyFilters);
+function applyFilters() {
+  const category = document.getElementById('categoryFilter').value;
+  const area = document.getElementById('areaFilter').value.trim();
+  const min = parseFloat(document.getElementById('minRent').value) || 0;
+  const max = parseFloat(document.getElementById('maxRent').value) || Infinity;
+  displayRentals(category, min, max, area);
+}
+
+// Ads
+function displayAds() {
+  const container = document.getElementById('adTicker');
+  container.innerHTML = '';
+  const adsData = JSON.parse(localStorage.getItem('adsData')) || [];
+  const today = new Date();
+  const activeAds = adsData.filter(a => a.status === 'Active');
+  activeAds.forEach(a => {
+    const adCard = document.createElement('div');
+    adCard.className = 'ad-card';
+    if(a.media.startsWith('data:image')) adCard.innerHTML = `<img src="${a.media}" alt="Ad Image">`;
+    else if(a.media.startsWith('data:video')) adCard.innerHTML = `<video src="${a.media}" controls></video>`;
+    container.appendChild(adCard);
+  });
+}
+
+// Initial load
+displayRentals();
+displayAds();
+</script>
+
+</body>
+</html>
